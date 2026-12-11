@@ -1,6 +1,6 @@
 ## Hi there 👋, I'm Asadullah Samoon
 
-I'm a passionate **Full Stack Developer & AI Enthusiast** with expertise in **React, TypeScript, Node.js, Python, SQL & NoSQL databases, and AWS**. I also specialize in **Agentic AI tools** such as Augment Codem, Kiro, Warp, and Cursor, and have a solid grasp of AI concepts and their latest developments.  
+I'm a passionate **Full Stack Developer & AI Enthusiast** with expertise in **React, TypeScript, Node.js, Python, SQL & NoSQL databases, and AWS**. I also specialize in **Agentic AI tools** such as Augment Code, Kiro, Warp, Claude Code and Cursor, and have a solid grasp of AI concepts and their latest developments.  
 
 📚 **Education & Achievements:**  
 - 🎓 B.E in **Software Engineering**
