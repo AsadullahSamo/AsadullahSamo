@@ -19,7 +19,10 @@ jobs:
           GH_TOKEN: ${{ secrets.STATS_TOKEN || secrets.GITHUB_TOKEN }}
           PROFILE_LOGIN: ${{ github.repository_owner }}
         run: |
+<<<<<<< HEAD
           python3 - <<'PYEOF'
+=======
+>>>>>>> 09d0358bb05875d3226006d565f56fe241d748c6
           import datetime as dt, json, os, re, time, urllib.request, random
           from collections import defaultdict
 
@@ -162,7 +165,10 @@ jobs:
               open(path, "w", encoding="utf-8").write(text)
 
           main()
+<<<<<<< HEAD
           PYEOF
+=======
+>>>>>>> 09d0358bb05875d3226006d565f56fe241d748c6
 
       - name: Commit changes
         run: |
