@@ -14,159 +14,312 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Write live stats into README.md
+      - name: Build stat cards
         env:
           GH_TOKEN: ${{ secrets.STATS_TOKEN || secrets.GITHUB_TOKEN }}
           PROFILE_LOGIN: ${{ github.repository_owner }}
         run: |
           python3 - <<'PYEOF'
-          import datetime as dt, json, os, re, time, urllib.request, random
+          import datetime as dt
+          import json
+          import os
+          import sys
+          import time
+          import urllib.request
           from collections import defaultdict
+          from html import escape
 
           LOGIN = os.environ.get("PROFILE_LOGIN", "AsadullahSamo")
           TOKEN = os.environ.get("GH_TOKEN", "")
-          IGNORE = {"Dockerfile", "Makefile", "Shell", "Batchfile"}
-          BLOCKS = "▁▂▃▄▅▆▇█"
+          OUT = os.path.join("assets", "generated")
+          FONT = "'Segoe UI', 'Helvetica Neue', Arial, sans-serif"
+          IGNORE_LANGS = {"Dockerfile", "Makefile", "Shell", "Batchfile"}
 
-          def gql(q, v):
-              req = urllib.request.Request("https://api.github.com/graphql",
-                  data=json.dumps({"query": q, "variables": v}).encode(),
-                  headers={"Authorization": f"bearer {TOKEN}", "Content-Type": "application/json", "User-Agent": "readme-stats"})
-              err = None
-              for i in range(4):
+          THEMES = {
+              "dark": dict(bg="#111111", border="#2b2b2b", text="#f4f4f4", muted="#9b9b9b",
+                           accent="#e0303f", track="#262626",
+                           heat=["#1d1d1d", "#5b1b22", "#8d2230", "#c02a3b", "#ff4457"]),
+              "light": dict(bg="#ffffff", border="#e3e3e3", text="#111111", muted="#6a6a6a",
+                            accent="#d62839", track="#ececec",
+                            heat=["#efefef", "#f6c3c9", "#ec8c97", "#e0505f", "#d62839"]),
+          }
+
+
+          # ---------------------------------------------------------------- API
+          def graphql(query, variables=None):
+              body = json.dumps({"query": query, "variables": variables or {}}).encode()
+              req = urllib.request.Request(
+                  "https://api.github.com/graphql", data=body,
+                  headers={"Authorization": f"bearer {TOKEN}", "Content-Type": "application/json",
+                           "User-Agent": "profile-cards"})
+              last = None
+              for attempt in range(4):
                   try:
                       with urllib.request.urlopen(req, timeout=40) as r:
                           data = json.load(r)
-                      if data.get("data"):
-                          return data["data"]
-                      err = data.get("errors")
-                  except Exception as e:
-                      err = e
-                  time.sleep(3 * (i + 1))
-              raise SystemExit(f"GitHub API failed, README left unchanged: {err}")
+                      if "errors" in data and not data.get("data"):
+                          raise RuntimeError(data["errors"])
+                      return data["data"]
+                  except Exception as e:  # retry on any transient failure
+                      last = e
+                      time.sleep(3 * (attempt + 1))
+              raise SystemExit(f"GitHub API failed, keeping existing cards: {last}")
 
-          PQ = """query($l:String!,$c:String){user(login:$l){createdAt followers{totalCount}
-          pullRequests{totalCount} issues{totalCount}
-          repositories(ownerAffiliations:OWNER,isFork:false,first:100,after:$c){totalCount pageInfo{hasNextPage endCursor}
-          nodes{stargazerCount languages(first:20,orderBy:{field:SIZE,direction:DESC}){edges{size node{name}}}}}}}"""
-          YQ = """query($l:String!,$f:DateTime!,$t:DateTime!){user(login:$l){contributionsCollection(from:$f,to:$t){
-          totalCommitContributions contributionCalendar{weeks{contributionDays{date contributionCount}}}}}}"""
+
+          PROFILE_Q = """
+          query($login:String!, $cursor:String) {
+            user(login:$login) {
+              createdAt followers { totalCount }
+              pullRequests { totalCount } issues { totalCount }
+              repositories(ownerAffiliations: OWNER, isFork: false, first: 100, after: $cursor,
+                           orderBy:{field:PUSHED_AT, direction:DESC}) {
+                totalCount pageInfo { hasNextPage endCursor }
+                nodes { stargazerCount forkCount
+                  languages(first: 20, orderBy:{field:SIZE, direction:DESC}) {
+                    edges { size node { name color } } } }
+              }
+            }
+          }"""
+
+          YEAR_Q = """
+          query($login:String!, $from:DateTime!, $to:DateTime!) {
+            user(login:$login) { contributionsCollection(from:$from, to:$to) {
+              totalCommitContributions totalPullRequestContributions
+              totalPullRequestReviewContributions totalIssueContributions
+              contributionCalendar { totalContributions
+                weeks { contributionDays { date contributionCount } } } } }
+          }"""
+
 
           def fetch():
-              repos, cur, u0 = [], None, None
+              repos, cursor, first = [], None, None
               while True:
-                  u = gql(PQ, {"l": LOGIN, "c": cur})["user"]
-                  u0 = u0 or u
+                  u = graphql(PROFILE_Q, {"login": LOGIN, "cursor": cursor})["user"]
+                  first = first or u
                   repos += u["repositories"]["nodes"]
-                  p = u["repositories"]["pageInfo"]
-                  if not p["hasNextPage"]:
+                  pi = u["repositories"]["pageInfo"]
+                  if not pi["hasNextPage"]:
                       break
-                  cur = p["endCursor"]
-              created = dt.datetime.fromisoformat(u0["createdAt"].replace("Z", "+00:00"))
+                  cursor = pi["endCursor"]
+              created = dt.datetime.fromisoformat(first["createdAt"].replace("Z", "+00:00"))
               now = dt.datetime.now(dt.timezone.utc)
-              days, commits = {}, 0
-              for y in range(created.year, now.year + 1):
-                  a = max(created, dt.datetime(y, 1, 1, tzinfo=dt.timezone.utc))
-                  b = min(now, dt.datetime(y, 12, 31, 23, 59, 59, tzinfo=dt.timezone.utc))
-                  c = gql(YQ, {"l": LOGIN, "f": a.isoformat(), "t": b.isoformat()})["user"]["contributionsCollection"]
-                  commits += c["totalCommitContributions"]
-                  for w in c["contributionCalendar"]["weeks"]:
+              days, commits, reviews = {}, 0, 0
+              for year in range(created.year, now.year + 1):
+                  a = max(created, dt.datetime(year, 1, 1, tzinfo=dt.timezone.utc))
+                  b = min(now, dt.datetime(year, 12, 31, 23, 59, 59, tzinfo=dt.timezone.utc))
+                  cc = graphql(YEAR_Q, {"login": LOGIN, "from": a.isoformat(), "to": b.isoformat()}
+                               )["user"]["contributionsCollection"]
+                  commits += cc["totalCommitContributions"]
+                  reviews += cc["totalPullRequestReviewContributions"]
+                  for w in cc["contributionCalendar"]["weeks"]:
                       for d in w["contributionDays"]:
                           days[d["date"]] = d["contributionCount"]
-              langs = defaultdict(int)
+              langs = defaultdict(lambda: [0, "#888888"])
               for r in repos:
                   for e in r["languages"]["edges"]:
-                      if e["node"]["name"] not in IGNORE:
-                          langs[e["node"]["name"]] += e["size"]
-              return dict(followers=u0["followers"]["totalCount"], prs=u0["pullRequests"]["totalCount"],
-                          issues=u0["issues"]["totalCount"], repos=u0["repositories"]["totalCount"],
-                          stars=sum(r["stargazerCount"] for r in repos), commits=commits, days=days, langs=dict(langs))
+                      n = e["node"]["name"]
+                      if n in IGNORE_LANGS:
+                          continue
+                      langs[n][0] += e["size"]
+                      langs[n][1] = e["node"]["color"] or "#888888"
+              return dict(
+                  followers=first["followers"]["totalCount"], prs=first["pullRequests"]["totalCount"],
+                  issues=first["issues"]["totalCount"], repos=first["repositories"]["totalCount"],
+                  stars=sum(r["stargazerCount"] for r in repos), forks=sum(r["forkCount"] for r in repos),
+                  commits=commits, reviews=reviews, days=days, langs=dict(langs))
 
-          def sample():
-              random.seed(4)
-              t = dt.date.today()
-              return dict(followers=24, prs=38, issues=6, repos=29, stars=17, commits=1312,
-                  days={(t - dt.timedelta(days=i)).isoformat(): random.choice([0, 0, 1, 2, 4, 7, 12]) for i in range(900)},
-                  langs={"TypeScript": 520000, "JavaScript": 310000, "Python": 240000, "CSS": 90000, "HTML": 60000, "PHP": 20000})
 
-          fmt = lambda n: f"{n:,}"
+          # ---------------------------------------------------------------- helpers
+          def fmt(n):
+              return "–" if n is None else f"{n:,}"
 
-          def rng(a, b):
-              if not a:
-                  return "no streak yet"
-              f = lambda x: f"{x.strftime('%b')} {x.day}" + (f", {x.year}" if x.year != dt.date.today().year else "")
-              return f(a) if a == b else f"{f(a)} to {f(b)}"
 
           def streaks(days):
               ds = sorted(days)
-              longest = run = 0
+              if not ds:
+                  return 0, None, None, 0, None, None, 0
+              total = sum(days.values())
+              longest = cur_run = 0
+              run_start = None
               best = (None, None)
-              start = prev = None
-              for k in ds:
-                  d = dt.date.fromisoformat(k)
-                  if days[k] > 0:
-                      if prev and (d - prev).days == 1 and run:
-                          run += 1
+              prev = None
+              for d in ds:
+                  date = dt.date.fromisoformat(d)
+                  if days[d] > 0:
+                      if prev is not None and (date - prev).days == 1 and cur_run > 0:
+                          cur_run += 1
                       else:
-                          run, start = 1, d
-                      if run > longest:
-                          longest, best = run, (start, d)
-                      prev = d
+                          cur_run, run_start = 1, date
+                      if cur_run > longest:
+                          longest, best = cur_run, (run_start, date)
+                      prev = date
                   else:
-                      run, prev = 0, None
-              d = dt.datetime.now(dt.timezone.utc).date()
+                      cur_run, prev = 0, None
+              # current streak: walk back from today (today may still be empty)
+              today = dt.datetime.now(dt.timezone.utc).date()
+              cur, end = 0, None
+              d = today
               if days.get(d.isoformat(), 0) == 0:
                   d -= dt.timedelta(days=1)
-              cur, cs, ce = 0, None, None
+              start = None
               while days.get(d.isoformat(), 0) > 0:
                   cur += 1
-                  ce = ce or d
-                  cs = d
+                  end = end or d
+                  start = d
                   d -= dt.timedelta(days=1)
-              return longest, best, cur, (cs, ce), sum(days.values())
+              return longest, best[0], best[1], cur, start, end, total
 
-          cell = lambda v, l: f'<td align="center" width="33%"><h3>{v}</h3>{l}</td>'
 
-          def build(d):
-              longest, (ls, le), cur, (cs, ce), total = streaks(d["days"])
-              c2 = lambda v, l: f'<td align="center" width="50%"><h3>{v}</h3>{l}</td>'
-              over = ('<table align="center"><tr>' + c2(fmt(d["commits"]), "commits") + c2(fmt(d["prs"]), "pull requests")
-                      + '</tr><tr>' + c2(fmt(d["stars"]), "stars earned") + c2(fmt(d["repos"]), "public repos") + '</tr></table>')
-              strk = ('<table align="center"><tr>'
-                      f'<td align="center" width="33%"><h3>{fmt(total)}</h3>total contributions<br><sub>all time</sub></td>'
-                      f'<td align="center" width="33%"><h3>🔥 {cur} days</h3>current streak<br><sub>{rng(cs, ce)}</sub></td>'
-                      f'<td align="center" width="33%"><h3>{longest} days</h3>longest streak<br><sub>{rng(ls, le)}</sub></td></tr></table>')
-              items = sorted(d["langs"].items(), key=lambda kv: -kv[1])[:6]
-              tot = sum(v for _, v in items) or 1
-              w = max(len(n) for n, _ in items)
-              lang = "```text\n" + "\n".join(f"{n.ljust(w)}  {'█' * round(v / tot * 28)}{'░' * (28 - round(v / tot * 28))}  {v / tot * 100:5.1f}%" for n, v in items) + "\n```"
+          def rng(a, b):
+              if not a:
+                  return "No streak yet"
+              f = lambda x: f"{x.strftime('%b')} {x.day}" + (f", {x.year}" if x.year != dt.date.today().year else "")
+              return f(a) if a == b else f"{f(a)} – {f(b)}"
+
+
+          def frame(t, w, h, title, body, sub=None):
+              sub_el = (f'<text x="26" y="52" font-size="12" fill="{t["muted"]}">{escape(sub)}</text>' if sub else "")
+              return f'''<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}" role="img" aria-label="{escape(title)}">
+          <title>{escape(title)}</title>
+          <rect x="0.5" y="0.5" width="{w-1}" height="{h-1}" rx="14" fill="{t["bg"]}" stroke="{t["border"]}"/>
+          <circle cx="30" cy="28" r="4.5" fill="{t["accent"]}"/>
+          <text x="42" y="32" font-family="{FONT}" font-size="15" font-weight="700" fill="{t["text"]}">{escape(title)}</text>
+          <g font-family="{FONT}">{sub_el}{body}</g>
+          </svg>'''
+
+
+          # ---------------------------------------------------------------- cards
+          def card_overview(t, d):
+              items = [("Commits", d and d["commits"]), ("Pull requests", d and d["prs"]),
+                       ("Stars earned", d and d["stars"]), ("Public repos", d and d["repos"])]
+              out = []
+              for i, (label, val) in enumerate(items):
+                  x = 26 + (i % 2) * 235
+                  y = 84 + (i // 2) * 62
+                  out.append(f'<text x="{x}" y="{y}" font-size="28" font-weight="700" fill="{t["text"]}">{fmt(val)}</text>'
+                             f'<text x="{x}" y="{y+20}" font-size="12" fill="{t["muted"]}">{label}</text>')
+              out.append(f'<text x="26" y="196" font-size="11" fill="{t["muted"]}">Public activity, updated daily</text>')
+              return frame(t, 495, 214, "GitHub in numbers", "".join(out))
+
+
+          def card_streak(t, d):
+              if d:
+                  longest, ls, le, cur, cs, ce, total = streaks(d["days"])
+                  vals = [(fmt(total), "Total contributions", "Account lifetime"),
+                          (fmt(cur), "Current streak", rng(cs, ce)),
+                          (fmt(longest), "Longest streak", rng(ls, le))]
+              else:
+                  vals = [("–", "Total contributions", ""), ("–", "Current streak", ""), ("–", "Longest streak", "")]
+              out = []
+              for i, (v, label, sub) in enumerate(vals):
+                  cx = 82 + i * 165
+                  if i == 1:
+                      out.append(f'<circle cx="{cx}" cy="102" r="42" fill="none" stroke="{t["track"]}" stroke-width="5"/>'
+                                 f'<circle cx="{cx}" cy="102" r="42" fill="none" stroke="{t["accent"]}" stroke-width="5" '
+                                 f'/>')
+                  out.append(f'<text x="{cx}" y="{111 if i==1 else 110}" text-anchor="middle" font-size="{30 if i==1 else 26}" '
+                             f'font-weight="700" fill="{t["text"]}">{v}</text>')
+                  out.append(f'<text x="{cx}" y="168" text-anchor="middle" font-size="13" font-weight="600" fill="{t["text"]}">{label}</text>')
+                  out.append(f'<text x="{cx}" y="186" text-anchor="middle" font-size="11" fill="{t["muted"]}">{escape(sub)}</text>')
+                  if i:
+                      out.append(f'<line x1="{cx-82}" y1="70" x2="{cx-82}" y2="190" stroke="{t["border"]}"/>')
+              return frame(t, 495, 214, "Contribution streak", "".join(out))
+
+
+          def card_langs(t, d):
+              out = []
+              if d and d["langs"]:
+                  items = sorted(d["langs"].items(), key=lambda kv: -kv[1][0])[:6]
+                  total = sum(v[0] for _, v in items) or 1
+                  x = 26.0
+                  out.append(f'<clipPath id="c"><rect x="26" y="56" width="443" height="10" rx="5"/></clipPath><g clip-path="url(#c)">')
+                  for name, (size, color) in items:
+                      wpx = 443 * size / total
+                      out.append(f'<rect x="{x:.1f}" y="56" width="{wpx:.1f}" height="10" fill="{color}"/>')
+                      x += wpx
+                  out.append("</g>")
+                  for i, (name, (size, color)) in enumerate(items):
+                      cx = 26 + (i % 2) * 225
+                      cy = 96 + (i // 2) * 28
+                      out.append(f'<circle cx="{cx+5}" cy="{cy-4}" r="5" fill="{color}"/>'
+                                 f'<text x="{cx+16}" y="{cy}" font-size="13" fill="{t["text"]}">{escape(name)}</text>'
+                                 f'<text x="{cx+200}" y="{cy}" text-anchor="end" font-size="13" fill="{t["muted"]}">{100*size/total:.1f}%</text>')
+              else:
+                  out.append(f'<text x="26" y="110" font-size="13" fill="{t["muted"]}">Updating – run the workflow once</text>')
+              return frame(t, 495, 196, "Top languages", "".join(out))
+
+
+          def card_activity(t, d):
+              W, H = 760, 196
+              out = []
               today = dt.datetime.now(dt.timezone.utc).date()
-              weeks = [sum(d["days"].get((today - dt.timedelta(days=7 * k + i)).isoformat(), 0) for i in range(7)) for k in range(51, -1, -1)]
-              mx = max(weeks) or 1
-              spark = "".join(BLOCKS[min(7, int(v / mx * 7.999))] if v else "▁" for v in weeks)
-              last = sum(v for k, v in d["days"].items() if k >= (today - dt.timedelta(days=364)).isoformat())
-              act = (f"```text\n{(today - dt.timedelta(days=364)).strftime('%b %Y')} {spark} {today.strftime('%b %Y')}\n```\n"
-                     f"<sub>Contributions in the last 12 months: <b>{fmt(last)}</b>, one bar per week.</sub>")
-              upd = f"<sub>Stats refresh automatically every day. Last update: {today.isoformat()}.</sub>"
-              return dict(OVERVIEW=over, STREAK=strk, LANGUAGES=lang, ACTIVITY=act, UPDATED=upd)
+              start = today - dt.timedelta(days=today.weekday() + 1 + 52 * 7)  # sunday-based, 53 columns
+              start = start - dt.timedelta(days=(start.weekday() + 1) % 7)
+              days = d["days"] if d else {}
+              mx = max([v for k, v in days.items() if k >= start.isoformat()] or [0])
+              def level(v):
+                  if v <= 0 or mx == 0: return 0
+                  r = v / mx
+                  return 1 if r <= .25 else 2 if r <= .5 else 3 if r <= .75 else 4
+              months, last_m = [], None
+              for col in range(53):
+                  for row in range(7):
+                      day = start + dt.timedelta(days=col * 7 + row)
+                      if day > today:
+                          continue
+                      v = days.get(day.isoformat(), 0)
+                      x, y = 30 + col * 13.3, 70 + row * 13.3
+                      out.append(f'<rect x="{x:.1f}" y="{y:.1f}" width="10" height="10" rx="2.5" fill="{t["heat"][level(v)]}">'
+                                 f'<title>{v} contributions on {day.isoformat()}</title></rect>')
+                      if row == 0 and day.day <= 7 and day.month != last_m:
+                          months.append(f'<text x="{x:.1f}" y="62" font-size="10" fill="{t["muted"]}">{day.strftime("%b")}</text>')
+                          last_m = day.month
+              out += months
+              lx = W - 170
+              out.append(f'<text x="{lx-30}" y="178" font-size="10" fill="{t["muted"]}">Less</text>')
+              for i in range(5):
+                  out.append(f'<rect x="{lx+i*14}" y="169" width="10" height="10" rx="2.5" fill="{t["heat"][i]}"/>')
+              out.append(f'<text x="{lx+78}" y="178" font-size="10" fill="{t["muted"]}">More</text>')
+              total = sum(v for k, v in days.items() if k >= (today - dt.timedelta(days=364)).isoformat()) if d else None
+              sub = "Contributions in the last 12 months: " + fmt(total) if d else "Updating – run the workflow once"
+              out.append(f'<text x="30" y="178" font-size="12" fill="{t["muted"]}">{sub}</text>')
+              return frame(t, W, H, "Activity", "".join(out))
 
-          def main():
-              d = sample() if os.environ.get("SAMPLE") else fetch()
-              path = "README.md"
-              text = open(path, encoding="utf-8").read()
-              for name, body in build(d).items():
-                  pat = re.compile(rf"(<!--{name}:START-->).*?(<!--{name}:END-->)", re.S)
-                  if not pat.search(text):
-                      raise SystemExit(f"Marker {name} missing in README.md")
-                  text = pat.sub(lambda m: f"{m.group(1)}\n{body}\n{m.group(2)}", text)
-              open(path, "w", encoding="utf-8").write(text)
 
-          main()
+          def write_cards(d):
+              os.makedirs(OUT, exist_ok=True)
+              for tname, t in THEMES.items():
+                  for name, fn in (("overview", card_overview), ("streak", card_streak),
+                                   ("languages", card_langs), ("activity", card_activity)):
+                      with open(os.path.join(OUT, f"{name}-{tname}.svg"), "w", encoding="utf-8") as f:
+                          f.write(fn(t, d))
+
+
+          # ---------------------------------------------------------------- sample (preview only)
+          def sample():
+              import random
+              random.seed(4)
+              today = dt.date.today()
+              days = {(today - dt.timedelta(days=i)).isoformat(): (random.choice([0, 0, 1, 2, 4, 7, 12]) if i > 9 else random.choice([2, 3, 5]))
+                      for i in range(900)}
+              return dict(followers=24, prs=38, issues=6, repos=29, stars=17, forks=4, commits=1312, reviews=9, days=days,
+                          langs={"TypeScript": [520000, "#3178c6"], "JavaScript": [310000, "#f1e05a"], "Python": [240000, "#3572A5"],
+                                 "CSS": [90000, "#563d7c"], "HTML": [60000, "#e34c26"], "PHP": [20000, "#4F5D95"]})
+
+
+
+
+          if os.environ.get("SAMPLE"):
+              write_cards(sample())
+          else:
+              if not TOKEN:
+                  raise SystemExit("No GH_TOKEN set")
+              write_cards(fetch())
           PYEOF
 
       - name: Commit changes
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add README.md
+          git add assets/generated
           git diff --cached --quiet || (git commit -m "chore: refresh profile stats" && git push)
