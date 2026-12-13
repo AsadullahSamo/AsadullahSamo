@@ -129,9 +129,9 @@ jobs:
 
           def build(d):
               longest, (ls, le), cur, (cs, ce), total = streaks(d["days"])
-              over = ('<table align="center"><tr>' + cell(fmt(d["commits"]), "commits") + cell(fmt(d["prs"]), "pull requests")
-                      + cell(fmt(d["issues"]), "issues") + '</tr><tr>' + cell(fmt(d["stars"]), "stars earned")
-                      + cell(fmt(d["repos"]), "public repos") + cell(fmt(d["followers"]), "followers") + '</tr></table>')
+              c2 = lambda v, l: f'<td align="center" width="50%"><h3>{v}</h3>{l}</td>'
+              over = ('<table align="center"><tr>' + c2(fmt(d["commits"]), "commits") + c2(fmt(d["prs"]), "pull requests")
+                      + '</tr><tr>' + c2(fmt(d["stars"]), "stars earned") + c2(fmt(d["repos"]), "public repos") + '</tr></table>')
               strk = ('<table align="center"><tr>'
                       f'<td align="center" width="33%"><h3>{fmt(total)}</h3>total contributions<br><sub>all time</sub></td>'
                       f'<td align="center" width="33%"><h3>🔥 {cur} days</h3>current streak<br><sub>{rng(cs, ce)}</sub></td>'
