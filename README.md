@@ -60,10 +60,11 @@ I've been building for the web since 2023: real-time apps, payment flows and AI-
 ## 📊 GitHub in numbers
  
 <!--OVERVIEW:START-->
-<p align="center"><i>Stats appear here after the first workflow run.</i></p>
+<table align="center"><tr><td align="center" width="33%"><h3>1,327</h3>commits</td><td align="center" width="33%"><h3>23</h3>pull requests</td><td align="center" width="33%"><h3>1</h3>issues</td></tr><tr><td align="center" width="33%"><h3>6</h3>stars earned</td><td align="center" width="33%"><h3>22</h3>public repos</td><td align="center" width="33%"><h3>7</h3>followers</td></tr></table>
 <!--OVERVIEW:END-->
  
 <!--STREAK:START-->
+<table align="center"><tr><td align="center" width="33%"><h3>3,607</h3>total contributions<br><sub>all time</sub></td><td align="center" width="33%"><h3>🔥 14 days</h3>current streak<br><sub>Nov 30 to Dec 13</sub></td><td align="center" width="33%"><h3>23 days</h3>longest streak<br><sub>May 10, 2025 to Jun 1, 2025</sub></td></tr></table>
 <!--STREAK:END-->
  
 <details open>
@@ -71,6 +72,14 @@ I've been building for the web since 2023: real-time apps, payment flows and AI-
 <br>
  
 <!--LANGUAGES:START-->
+```text
+JavaScript  ████████████░░░░░░░░░░░░░░░░   44.6%
+TypeScript  ████████░░░░░░░░░░░░░░░░░░░░   29.9%
+Python      █████░░░░░░░░░░░░░░░░░░░░░░░   16.9%
+Java        █░░░░░░░░░░░░░░░░░░░░░░░░░░░    4.5%
+CSS         █░░░░░░░░░░░░░░░░░░░░░░░░░░░    2.5%
+HTML        ░░░░░░░░░░░░░░░░░░░░░░░░░░░░    1.6%
+```
 <!--LANGUAGES:END-->
  
 </details>
@@ -80,11 +89,16 @@ I've been building for the web since 2023: real-time apps, payment flows and AI-
 <br>
  
 <!--ACTIVITY:START-->
+```text
+Dec 2025 ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▂▂▁▁▁▁▁▁▁▁▁▁▂▁▂▃▂▃▂▂▁▁▄▄▅▄▃▆▆▆▄▇█ Dec 2026
+```
+<sub>Contributions in the last 12 months: <b>1,859</b>, one bar per week.</sub>
 <!--ACTIVITY:END-->
  
 </details>
  
 <!--UPDATED:START-->
+<sub>Stats refresh automatically every day. Last update: 2026-12-13.</sub>
 <!--UPDATED:END-->
  
 ## 🎓 Background
