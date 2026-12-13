@@ -69,38 +69,28 @@ I've been building for the web since 2023: real-time apps, payment flows and AI-
  
 <details open>
 <summary><b>Most used languages</b></summary>
+
+<div align="center">
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/generated/overview-dark.svg">
+  <img src="assets/generated/overview-light.svg" alt="GitHub totals: commits, pull requests, stars and public repositories" width="49%">
+</picture>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/generated/streak-dark.svg">
+  <img src="assets/generated/streak-light.svg" alt="Contribution streak" width="49%">
+</picture>
 <br>
- 
-<!--LANGUAGES:START-->
-```text
-JavaScript  ████████████░░░░░░░░░░░░░░░░   44.6%
-TypeScript  ████████░░░░░░░░░░░░░░░░░░░░   29.9%
-Python      █████░░░░░░░░░░░░░░░░░░░░░░░   16.9%
-Java        █░░░░░░░░░░░░░░░░░░░░░░░░░░░    4.5%
-CSS         █░░░░░░░░░░░░░░░░░░░░░░░░░░░    2.5%
-HTML        ░░░░░░░░░░░░░░░░░░░░░░░░░░░░    1.6%
-```
-<!--LANGUAGES:END-->
- 
-</details>
- 
-<details open>
-<summary><b>Activity, last 12 months</b></summary>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/generated/languages-dark.svg">
+  <img src="assets/generated/languages-light.svg" alt="Most used languages" width="49%">
+</picture>
 <br>
- 
-<!--ACTIVITY:START-->
-```text
-Dec 2025 ▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▁▂▂▁▁▁▁▁▁▁▁▁▁▂▁▂▃▂▃▂▂▁▁▄▄▅▄▃▆▆▆▄▇█ Dec 2026
-```
-<sub>Contributions in the last 12 months: <b>1,859</b>, one bar per week.</sub>
-<!--ACTIVITY:END-->
- 
-</details>
- 
-<!--UPDATED:START-->
-<sub>Stats refresh automatically every day. Last update: 2026-12-13.</sub>
-<!--UPDATED:END-->
- 
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/generated/activity-dark.svg">
+  <img src="assets/generated/activity-light.svg" alt="Contribution activity over the last 12 months" width="98%">
+</picture>
+</div>
+
 ## 🎓 Background
 
 - **Education:** B.E. in Software Engineering, Mehran University of Engineering and Technology (CGPA 3.55 / 4.0)
