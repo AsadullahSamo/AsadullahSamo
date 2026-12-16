@@ -22,8 +22,7 @@ I've been building for the web since 2023: real-time apps, payment flows and AI-
 
 > **Right now**
 > - 🏗️ Building core CRM modules on Propily: leads, contracting and tenancies
-> - 📚 Studying machine learning foundations alongside my work
-> - 🤖 Using AI coding tools daily: Claude Code, Cursor, Kiro, Warp and Augment Code
+> - 📚 Studying machine learning and AI foundations alongside my work
 
 ## 🧰 Tools I work with
 
