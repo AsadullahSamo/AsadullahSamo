@@ -1,30 +1,40 @@
-<h1 align="center">Asadullah Samoon</h1>
+<div align="center">
 
-<p align="center">
-  <b>Full Stack Engineer</b> &nbsp;·&nbsp; London, UK (remote)<br>
-  <i>Production web platforms and AI-powered features</i>
-</p>
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/circle/banner-dark.svg">
+  <img src="assets/circle/banner-light.svg" alt="Asadullah Samoon, Full Stack Engineer, London UK (remote)" width="100%">
+</picture>
 
-<p align="center">
+<p>
   <a href="https://asadullahsamoon.vercel.app/"><b>Portfolio</b></a> &nbsp;·&nbsp;
   <a href="https://www.linkedin.com/in/asadullah-samoon/"><b>LinkedIn</b></a> &nbsp;·&nbsp;
   <a href="mailto:asad.samo549@gmail.com"><b>Email</b></a> &nbsp;·&nbsp;
   <a href="https://www.nexcellsolutions.com/"><b>NexCell Solutions</b></a>
 </p>
 
----
+</div>
 
-## 👋 About
+<div align="center"><picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/circle/divider-dark.svg">
+  <img src="assets/circle/divider-light.svg" alt="" role="presentation" width="100%">
+</picture></div>
+
+## About
 
 I'm a full stack engineer at [NexCell Solutions](https://www.nexcellsolutions.com/) in London, working remotely on [Propily](https://propilyai.com/), a CRM and property-management platform for UK lettings and estate agencies. I like turning unclear requirements into reliable products, from the first spec to the release.
 
 I've been building for the web since 2023: real-time apps, payment flows and AI-powered features. These days I'm going deeper into how AI systems are trained, evaluated and made dependable.
 
 > **Right now**
-> - 🏗️ Building core CRM modules on Propily: leads, contracting and tenancies
-> - 📚 Studying machine learning and AI foundations alongside my work
+> - ◯ Building core CRM modules on Propily: leads, contracting and tenancies
+> - ◯ Studying machine learning and AI foundations alongside my work
 
-## 🧰 Tools I work with
+<div align="center"><picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/circle/divider-dark.svg">
+  <img src="assets/circle/divider-light.svg" alt="" role="presentation" width="100%">
+</picture></div>
+
+## Tools I work with
 
 | | |
 | :-- | :-- |
@@ -35,7 +45,12 @@ I've been building for the web since 2023: real-time apps, payment flows and AI-
 | **Cloud & tools** | `AWS` `Docker` `Git` |
 | **AI** | `LangChain` `OpenAI API` `Anthropic API` `Groq` `RAG` |
 
-## 🚀 Featured projects
+<div align="center"><picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/circle/divider-dark.svg">
+  <img src="assets/circle/divider-light.svg" alt="" role="presentation" width="100%">
+</picture></div>
+
+## Featured projects
 
 | Project | What it does | Links |
 | :-- | :-- | :-- |
@@ -45,18 +60,28 @@ I've been building for the web since 2023: real-time apps, payment flows and AI-
 | **Affordable Meals** | AI meal planning for UN SDGs 1 and 2, built for the GNEC Hackathon 2025 | [Code](https://github.com/AsadullahSamo/AffordableMeals) · [Demo](https://affordable-meals.vercel.app/) |
 | **Timetable Generator** | Final year project: conflict-free university timetables across 19+ constraints using genetic algorithms | [Code](https://github.com/AsadullahSamo/timetable-generation) |
 
-## 📊 At a glance
+<div align="center"><picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/circle/divider-dark.svg">
+  <img src="assets/circle/divider-light.svg" alt="" role="presentation" width="100%">
+</picture></div>
 
-<table align="center">
-<tr>
-<td align="center" width="33%"><h3>3.5+</h3>years building production software</td><td align="center" width="33%"><h3>7</h3>systems shipped</td><td align="center" width="33%"><h3>5 / 5</h3>freelance rating on Upwork and Fiverr</td>
-</tr>
-<tr>
-<td align="center" width="33%"><h3>97 / 100</h3>top rating in my internship cohort</td><td align="center" width="33%"><h3>7.5</h3>IELTS Academic overall band</td><td align="center" width="33%"><h3>3.55 / 4.0</h3>CGPA, B.E. Software Engineering</td>
-</tr>
-</table>
+## At a glance
 
-## 📊 GitHub in numbers
+<div align="center">
+
+<picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/circle/glance-dark.svg">
+  <img src="assets/circle/glance-light.svg" alt="At a glance: 3.5+ years building production software; 7 systems shipped; 5 out of 5 freelance rating on Upwork and Fiverr; 97 out of 100 top rating in my internship cohort; IELTS Academic 7.5 overall band; CGPA 3.55 out of 4.0 in B.E. Software Engineering" width="100%">
+</picture>
+
+</div>
+
+<div align="center"><picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/circle/divider-dark.svg">
+  <img src="assets/circle/divider-light.svg" alt="" role="presentation" width="100%">
+</picture></div>
+
+## GitHub in numbers
 
 <div align="center">
 <picture>
@@ -79,13 +104,21 @@ I've been building for the web since 2023: real-time apps, payment flows and AI-
 </picture>
 </div>
 
-## 🎓 Background
+<div align="center"><picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/circle/divider-dark.svg">
+  <img src="assets/circle/divider-light.svg" alt="" role="presentation" width="100%">
+</picture></div>
+
+## Background
 
 - **Education:** B.E. in Software Engineering, Mehran University of Engineering and Technology (CGPA 3.55 / 4.0)
 - **Research:** lead author of a review paper on cross-site scripting, presented at IMCEET 2024
 - **Certifications:** IELTS Academic 7.5, Google Introduction to Responsible AI, AWS Cloud Technical Essentials
 
----
+<div align="center"><picture>
+  <source media="(prefers-color-scheme: dark)" srcset="assets/circle/divider-dark.svg">
+  <img src="assets/circle/divider-light.svg" alt="" role="presentation" width="100%">
+</picture></div>
 
 <p align="center">
   <b>Want to talk about full stack work, AI features or hackathons? Send me a message.</b><br>
