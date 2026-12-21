@@ -32,16 +32,18 @@ jobs:
           LOGIN = os.environ.get("PROFILE_LOGIN", "AsadullahSamo")
           TOKEN = os.environ.get("GH_TOKEN", "")
           OUT = os.path.join("assets", "generated")
-          FONT = "'Segoe UI', 'Helvetica Neue', Arial, sans-serif"
+          DISPLAY = "AB, 'Arial Black', 'Segoe UI', sans-serif"
+          BODY = "SG, 'Segoe UI', 'Helvetica Neue', Arial, sans-serif"
+          MONO = "JB, ui-monospace, 'SFMono-Regular', Menlo, monospace"
           IGNORE_LANGS = {"Dockerfile", "Makefile", "Shell", "Batchfile"}
 
           THEMES = {
-              "dark": dict(bg="#111111", border="#2b2b2b", text="#f4f4f4", muted="#9b9b9b",
-                           accent="#e0303f", track="#262626",
-                           heat=["#1d1d1d", "#5b1b22", "#8d2230", "#c02a3b", "#ff4457"]),
-              "light": dict(bg="#ffffff", border="#e3e3e3", text="#111111", muted="#6a6a6a",
-                            accent="#d62839", track="#ececec",
-                            heat=["#efefef", "#f6c3c9", "#ec8c97", "#e0505f", "#d62839"]),
+              "dark": dict(bg1="#0D1117", bg2="#12171F", border="#262C36", text="#F2F2F2", muted="#9AA0A6",
+                           accent="#EA3B40", trackop=".20",
+                           heat=["#1B1F26", "#4A1C21", "#7C2229", "#B82C34", "#EA3B40"]),
+              "light": dict(bg1="#FFFFFF", bg2="#F6F7F9", border="#E3E5E9", text="#111111", muted="#6B6F76",
+                            accent="#B81D21", trackop=".14",
+                            heat=["#EFEFF1", "#F3CFD1", "#E8999D", "#D2575C", "#B81D21"]),
           }
 
 
@@ -173,19 +175,69 @@ jobs:
           def rng(a, b):
               if not a:
                   return "No streak yet"
-              f = lambda x: f"{x.strftime('%b')} {x.day}" + (f", {x.year}" if x.year != dt.date.today().year else "")
-              return f(a) if a == b else f"{f(a)} – {f(b)}"
+              this_year = dt.date.today().year
+
+              def f(x, year):
+                  return f"{x.strftime('%b')} {x.day}" + (f", {x.year}" if year and x.year != this_year else "")
+              if a == b:
+                  return f(a, True)
+              if a.year == b.year:  # same year: show it once, at the end ("Jun 25 – Jul 10, 2025")
+                  return f"{f(a, False)} – {f(b, True)}"
+              return f"{f(a, True)} – {f(b, True)}"
 
 
-          def frame(t, w, h, title, body, sub=None):
-              sub_el = (f'<text x="26" y="52" font-size="12" fill="{t["muted"]}">{escape(sub)}</text>' if sub else "")
+          def font_css():
+              """Embed the site fonts (assets/fonts/*.woff2) so the cards look the same everywhere; falls back to system fonts."""
+              import base64
+              css = []
+              for fam, fn in (("AB", "archivo-black.woff2"), ("SG", "space-grotesk-500.woff2"), ("JB", "jetbrains-mono.woff2")):
+                  p = os.path.join("assets", "fonts", fn)
+                  if os.path.exists(p):
+                      css.append("@font-face{font-family:%s;src:url(data:font/woff2;base64,%s) format('woff2')}"
+                                 % (fam, base64.b64encode(open(p, "rb").read()).decode()))
+              return "".join(css)
+
+
+          FONTS_CSS = font_css()
+          RING_ICON = ('<circle cx="0" cy="0" r="6.5" fill="none" stroke="{a}" stroke-width="2" stroke-linecap="round" '
+                       'pathLength="100" stroke-dasharray="84 16" transform="rotate(-50)"/>')
+
+
+          def frame(t, w, h, title, body):
+              a = t["accent"]
               return f'''<svg xmlns="http://www.w3.org/2000/svg" width="{w}" height="{h}" viewBox="0 0 {w} {h}" role="img" aria-label="{escape(title)}">
           <title>{escape(title)}</title>
-          <rect x="0.5" y="0.5" width="{w-1}" height="{h-1}" rx="14" fill="{t["bg"]}" stroke="{t["border"]}"/>
-          <circle cx="30" cy="28" r="4.5" fill="{t["accent"]}"/>
-          <text x="42" y="32" font-family="{FONT}" font-size="15" font-weight="700" fill="{t["text"]}">{escape(title)}</text>
-          <g font-family="{FONT}">{sub_el}{body}</g>
-          </svg>'''
+          <style>{FONTS_CSS}
+          .ttl{{font:400 11.5px {MONO};letter-spacing:.2em;fill:{t["muted"]};text-transform:uppercase}}
+          .num{{font-family:{DISPLAY};fill:{t["text"]}}}
+          .lab{{font:500 12.5px {BODY};fill:{t["muted"]}}}
+          .lab2{{font:500 13px {BODY};fill:{t["text"]}}}
+          .sub{{font:400 11px {MONO};fill:{t["muted"]}}}
+          .fill{{animation:fill 1.6s cubic-bezier(.3,.7,.2,1) both}}
+          @keyframes fill{{from{{stroke-dashoffset:100}}}}
+          @media (prefers-reduced-motion: reduce){{*{{animation:none!important}}}}</style>
+          <defs><linearGradient id="g" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="{t["bg1"]}"/><stop offset="1" stop-color="{t["bg2"]}"/></linearGradient>
+          <clipPath id="card"><rect width="{w}" height="{h}" rx="16"/></clipPath></defs>
+          <rect width="{w}" height="{h}" rx="16" fill="url(#g)"/>
+          <g clip-path="url(#card)"><circle cx="{w-8}" cy="14" r="96" fill="none" stroke="{a}" stroke-opacity=".07" stroke-width="40"/>
+          <circle cx="{w-8}" cy="14" r="52" fill="none" stroke="{a}" stroke-opacity=".12" stroke-width="12"/></g>
+          <rect x=".5" y=".5" width="{w-1}" height="{h-1}" rx="15.5" fill="none" stroke="{t["border"]}"/>
+          <g transform="translate(34 29)">{RING_ICON.format(a=a)}</g>
+          <text class="ttl" x="52" y="33">{escape(title)}</text>
+          {body}</svg>'''
+
+
+          def ring(t, cx, cy, r, frac, delay=0.0, sw=4.5):
+              """A track plus a red arc that draws itself to `frac` of the circle."""
+              frac = max(0.0, min(1.0, frac))
+              return (f'<circle cx="{cx}" cy="{cy}" r="{r}" fill="none" stroke="{t["accent"]}" stroke-opacity="{t["trackop"]}" stroke-width="{sw}"/>'
+                      f'<circle class="fill" style="animation-delay:{delay:.2f}s" cx="{cx}" cy="{cy}" r="{r}" fill="none" stroke="{t["accent"]}" '
+                      f'stroke-width="{sw}" stroke-linecap="round" pathLength="100" stroke-dasharray="100" '
+                      f'stroke-dashoffset="{100 - 100 * frac:.2f}" transform="rotate(-90 {cx} {cy})"/>')
+
+
+          def num_text(t, cx, cy, txt, size):
+              return f'<text class="num" x="{cx}" y="{cy + size * .36:.1f}" text-anchor="middle" font-size="{size}">{escape(txt)}</text>'
 
 
           # ---------------------------------------------------------------- cards
@@ -194,35 +246,30 @@ jobs:
                        ("Stars earned", d and d["stars"]), ("Public repos", d and d["repos"])]
               out = []
               for i, (label, val) in enumerate(items):
-                  x = 26 + (i % 2) * 235
-                  y = 84 + (i // 2) * 62
-                  out.append(f'<text x="{x}" y="{y}" font-size="28" font-weight="700" fill="{t["text"]}">{fmt(val)}</text>'
-                             f'<text x="{x}" y="{y+20}" font-size="12" fill="{t["muted"]}">{label}</text>')
-              out.append(f'<text x="26" y="196" font-size="11" fill="{t["muted"]}">Public activity, updated daily</text>')
+                  cx = 62 + i * 123.5
+                  txt = fmt(val)
+                  out.append(ring(t, cx, 106, 36, 1 if val is not None else 0, .15 * i))
+                  out.append(num_text(t, cx, 106, txt, 21 if len(txt) <= 3 else 17 if len(txt) <= 5 else 14))
+                  out.append(f'<text class="lab" x="{cx}" y="170" text-anchor="middle">{label}</text>')
+              out.append('<text class="sub" x="34" y="199">Public activity, updated daily</text>')
               return frame(t, 495, 214, "GitHub in numbers", "".join(out))
 
 
           def card_streak(t, d):
               if d:
                   longest, ls, le, cur, cs, ce, total = streaks(d["days"])
-                  vals = [(fmt(total), "Total contributions", "Account lifetime"),
-                          (fmt(cur), "Current streak", rng(cs, ce)),
-                          (fmt(longest), "Longest streak", rng(ls, le))]
+                  vals = [(fmt(total), "Total contributions", "Account lifetime", 1),
+                          (fmt(cur), "Current streak", rng(cs, ce), (cur / longest) if longest else 0),
+                          (fmt(longest), "Longest streak", rng(ls, le), 1)]
               else:
-                  vals = [("–", "Total contributions", ""), ("–", "Current streak", ""), ("–", "Longest streak", "")]
+                  vals = [("–", "Total contributions", "", 0), ("–", "Current streak", "", 0), ("–", "Longest streak", "", 0)]
               out = []
-              for i, (v, label, sub) in enumerate(vals):
-                  cx = 82 + i * 165
-                  if i == 1:
-                      out.append(f'<circle cx="{cx}" cy="102" r="42" fill="none" stroke="{t["track"]}" stroke-width="5"/>'
-                                 f'<circle cx="{cx}" cy="102" r="42" fill="none" stroke="{t["accent"]}" stroke-width="5" '
-                                 f'/>')
-                  out.append(f'<text x="{cx}" y="{111 if i==1 else 110}" text-anchor="middle" font-size="{30 if i==1 else 26}" '
-                             f'font-weight="700" fill="{t["text"]}">{v}</text>')
-                  out.append(f'<text x="{cx}" y="168" text-anchor="middle" font-size="13" font-weight="600" fill="{t["text"]}">{label}</text>')
-                  out.append(f'<text x="{cx}" y="186" text-anchor="middle" font-size="11" fill="{t["muted"]}">{escape(sub)}</text>')
-                  if i:
-                      out.append(f'<line x1="{cx-82}" y1="70" x2="{cx-82}" y2="190" stroke="{t["border"]}"/>')
+              for i, (v, label, sub, frac) in enumerate(vals):
+                  cx = 82.5 + i * 165
+                  out.append(ring(t, cx, 106, 40, frac, .2 * i, 5 if i == 1 else 4.5))
+                  out.append(num_text(t, cx, 106, v, 24 if len(v) <= 3 else 19 if len(v) <= 5 else 15))
+                  out.append(f'<text class="lab2" x="{cx}" y="174" text-anchor="middle">{label}</text>')
+                  out.append(f'<text class="sub" x="{cx}" y="194" text-anchor="middle">{escape(sub)}</text>')
               return frame(t, 495, 214, "Contribution streak", "".join(out))
 
 
@@ -231,22 +278,28 @@ jobs:
               if d and d["langs"]:
                   items = sorted(d["langs"].items(), key=lambda kv: -kv[1][0])[:6]
                   total = sum(v[0] for _, v in items) or 1
-                  x = 26.0
-                  out.append(f'<clipPath id="c"><rect x="26" y="56" width="443" height="10" rx="5"/></clipPath><g clip-path="url(#c)">')
-                  for name, (size, color) in items:
-                      wpx = 443 * size / total
-                      out.append(f'<rect x="{x:.1f}" y="56" width="{wpx:.1f}" height="10" fill="{color}"/>')
-                      x += wpx
-                  out.append("</g>")
+                  ramp = [1, .78, .58, .42, .30, .18]
+                  cx, cy, r = 100, 126, 52
+                  out.append(f'<circle cx="{cx}" cy="{cy}" r="{r}" fill="none" stroke="{t["accent"]}" stroke-opacity="{t["trackop"]}" stroke-width="18"/>')
+                  acc = 0.0
                   for i, (name, (size, color)) in enumerate(items):
-                      cx = 26 + (i % 2) * 225
-                      cy = 96 + (i // 2) * 28
-                      out.append(f'<circle cx="{cx+5}" cy="{cy-4}" r="5" fill="{color}"/>'
-                                 f'<text x="{cx+16}" y="{cy}" font-size="13" fill="{t["text"]}">{escape(name)}</text>'
-                                 f'<text x="{cx+200}" y="{cy}" text-anchor="end" font-size="13" fill="{t["muted"]}">{100*size/total:.1f}%</text>')
+                      share = 100 * size / total
+                      seg = max(share - 1.2, 0.1)  # small gap between segments
+                      out.append(f'<circle class="fill" style="animation-delay:{.12 * i:.2f}s" cx="{cx}" cy="{cy}" r="{r}" fill="none" stroke="{t["accent"]}" '
+                                 f'stroke-opacity="{ramp[i]}" stroke-width="18" pathLength="100" stroke-dasharray="{seg:.2f} {100 - seg:.2f}" '
+                                 f'stroke-dashoffset="{-acc:.2f}" transform="rotate(-90 {cx} {cy})"/>')
+                      acc += share
+                  top = items[0]
+                  out.append(num_text(t, cx, cy - 6, f"{100 * top[1][0] / total:.0f}%", 20))
+                  out.append(f'<text class="sub" x="{cx}" y="{cy + 16}" text-anchor="middle">{escape(top[0])}</text>')
+                  for i, (name, (size, color)) in enumerate(items):
+                      y = 76 + i * 24
+                      out.append(f'<circle cx="205" cy="{y - 4}" r="5" fill="{t["accent"]}" fill-opacity="{ramp[i]}"/>'
+                                 f'<text class="lab2" x="220" y="{y}">{escape(name)}</text>'
+                                 f'<text class="sub" x="462" y="{y}" text-anchor="end">{100 * size / total:.1f}%</text>')
               else:
-                  out.append(f'<text x="26" y="110" font-size="13" fill="{t["muted"]}">Updating – run the workflow once</text>')
-              return frame(t, 495, 196, "Top languages", "".join(out))
+                  out.append('<text class="lab" x="34" y="110">Updating – run the workflow once</text>')
+              return frame(t, 495, 214, "Top languages", "".join(out))
 
 
           def card_activity(t, d):
@@ -257,8 +310,10 @@ jobs:
               start = start - dt.timedelta(days=(start.weekday() + 1) % 7)
               days = d["days"] if d else {}
               mx = max([v for k, v in days.items() if k >= start.isoformat()] or [0])
+
               def level(v):
-                  if v <= 0 or mx == 0: return 0
+                  if v <= 0 or mx == 0:
+                      return 0
                   r = v / mx
                   return 1 if r <= .25 else 2 if r <= .5 else 3 if r <= .75 else 4
               months, last_m = [], None
@@ -269,20 +324,20 @@ jobs:
                           continue
                       v = days.get(day.isoformat(), 0)
                       x, y = 30 + col * 13.3, 70 + row * 13.3
-                      out.append(f'<rect x="{x:.1f}" y="{y:.1f}" width="10" height="10" rx="2.5" fill="{t["heat"][level(v)]}">'
+                      out.append(f'<rect x="{x:.1f}" y="{y:.1f}" width="10" height="10" rx="5" fill="{t["heat"][level(v)]}">'
                                  f'<title>{v} contributions on {day.isoformat()}</title></rect>')
                       if row == 0 and day.day <= 7 and day.month != last_m:
-                          months.append(f'<text x="{x:.1f}" y="62" font-size="10" fill="{t["muted"]}">{day.strftime("%b")}</text>')
+                          months.append(f'<text class="sub" x="{x:.1f}" y="62" font-size="10">{day.strftime("%b")}</text>')
                           last_m = day.month
               out += months
               lx = W - 170
-              out.append(f'<text x="{lx-30}" y="178" font-size="10" fill="{t["muted"]}">Less</text>')
+              out.append(f'<text class="sub" x="{lx - 30}" y="178" font-size="10">Less</text>')
               for i in range(5):
-                  out.append(f'<rect x="{lx+i*14}" y="169" width="10" height="10" rx="2.5" fill="{t["heat"][i]}"/>')
-              out.append(f'<text x="{lx+78}" y="178" font-size="10" fill="{t["muted"]}">More</text>')
+                  out.append(f'<circle cx="{lx + i * 14 + 5}" cy="174" r="5" fill="{t["heat"][i]}"/>')
+              out.append(f'<text class="sub" x="{lx + 78}" y="178" font-size="10">More</text>')
               total = sum(v for k, v in days.items() if k >= (today - dt.timedelta(days=364)).isoformat()) if d else None
               sub = "Contributions in the last 12 months: " + fmt(total) if d else "Updating – run the workflow once"
-              out.append(f'<text x="30" y="178" font-size="12" fill="{t["muted"]}">{sub}</text>')
+              out.append(f'<text class="lab" x="30" y="178">{sub}</text>')
               return frame(t, W, H, "Activity", "".join(out))
 
 
